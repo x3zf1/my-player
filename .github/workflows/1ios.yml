@@ -1,0 +1,27 @@
+name: iPhone app
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.4'
+      - name: Build
+        run: |
+          unzip -oq "$(ls *.zip | sort -V | tail -1)"
+          cd my_player
+          flutter create --platforms=ios --project-name my_player .
+          cp fallback/setup_view.dart lib/setup_view.dart
+          flutter pub add http shared_preferences media_kit media_kit_video media_kit_libs_video url_launcher path_provider
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName My Player" ios/Runner/Info.plist
+          flutter build ios --release --no-codesign
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr ../MyPlayer.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyPlayer-ipa
+          path: MyPlayer.ipa
